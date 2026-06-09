@@ -86,7 +86,7 @@ Quy trình huấn luyện gồm các bước:
   - **NDCG@K:** Đánh giá thứ tự sắp xếp của danh sách gợi ý (ưu tiên các sản phẩm đúng nằm ở vị trí đầu danh sách).
 
 ### Q11: Số lượng latent factors (`n_components`) ảnh hưởng thế nào đến mô hình?
-- **Độ phức tạp và thời gian chạy:** Khi `n_components` tăng từ 5 đến 50, thời gian huấn luyện tăng gấp đôi (từ ~0.39s lên ~0.83s). Phép nhân ma trận cũng tốn tài nguyên hơn.
+- **Độ phức tạp và thời gian chạy:** Khi `n_components` tăng từ 5 đến 50, thời gian huấn luyện tăng gấp đôi (từ ~1.02s lên ~2.01s). Phép nhân ma trận cũng tốn tài nguyên hơn.
 - **Phương sai giải thích:** Tăng mạnh từ 2.77% lên 13.87%, chứng tỏ mô hình lưu giữ được nhiều thông tin ẩn hơn.
 - **Hiệu năng khuyến nghị:** Các chỉ số gợi ý xếp hạng như Precision@10, Recall@10, và NDCG@10 tăng nhẹ (Recall@10 tăng từ 0.010 lên 0.015). Việc tăng latent factors giúp mô hình nắm bắt được các khía cạnh sở thích cá nhân hóa phức tạp hơn, song cần kiểm soát để tránh overfitting.
 
@@ -98,9 +98,10 @@ Quy trình huấn luyện gồm các bước:
   - Gợi ý Top-N: $\\mathcal{O}(P \\log P)$ trên mỗi user.
 - **Running Time thực tế (trên phân mẫu 5,000 x 5,000):**
   - Thời gian build matrix: ~0.20 giây.
-  - Huấn luyện SVD (k=20): ~0.60 giây.
-  - Dự đoán & Tái lập: ~0.62 giây.
-  - Đánh giá toàn bộ tập test (4,800+ users): ~12.7 giây nhờ tối ưu hóa numpy vectorization.
+  - Huấn luyện SVD (k=20): ~1.46 giây.
+  - Dự đoán & Tái lập: ~0.52 giây.
+  - Đánh giá toàn bộ tập test (4,800+ users): ~5.4 giây nhờ tối ưu hóa numpy vectorization.
+  - *Lưu ý: thời gian chạy phụ thuộc cấu hình phần cứng; các con số trên đo trên một lần chạy thực tế và có thể dao động giữa các máy.*
 
 ### Q13: Mô hình có những hạn chế gì?
 1. **Cold-start:** Hoàn toàn không thể đưa ra gợi ý cho người dùng mới hoặc sản phẩm mới chưa từng có đánh giá.
@@ -120,19 +121,37 @@ Dưới đây là bảng kết quả thực nghiệm thu được khi chạy gri
 
 | n_components | top_k | RMSE | MAE | Precision | Recall | NDCG | TrainTime (s) | PredTime (s) | EvalTime (s) | Explained Var |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| **5** | 5 | 1.0591 | 0.7715 | 0.0050 | 0.0055 | 0.0062 | 0.39 | 0.56 | 13.04 | 2.77% |
-| **5** | 10 | 1.0591 | 0.7715 | 0.0048 | 0.0104 | 0.0081 | 0.39 | 0.56 | 13.94 | 2.77% |
-| **10** | 5 | 1.0593 | 0.7715 | 0.0043 | 0.0043 | 0.0048 | 0.45 | 0.59 | 12.60 | 4.56% |
-| **10** | 10 | 1.0593 | 0.7715 | 0.0040 | 0.0086 | 0.0064 | 0.45 | 0.59 | 14.09 | 4.56% |
-| **20** | 5 | 1.0590 | 0.7712 | 0.0056 | 0.0074 | 0.0076 | 0.60 | 0.71 | 13.04 | 7.37% |
-| **20** | 10 | 1.0590 | 0.7712 | 0.0049 | 0.0124 | 0.0093 | 0.60 | 0.71 | 12.71 | 7.37% |
-| **50** | 5 | 1.0597 | 0.7718 | 0.0056 | 0.0087 | 0.0084 | 0.72 | 0.61 | 12.73 | 13.87% |
-| **50** | 10 | 1.0597 | 0.7718 | 0.0051 | 0.0153 | 0.0110 | 0.72 | 0.61 | 14.07 | 13.87% |
+| **5** | 5 | 1.0591 | 0.7715 | 0.0050 | 0.0055 | 0.0062 | 1.02 | 0.47 | 5.25 | 2.78% |
+| **5** | 10 | 1.0591 | 0.7715 | 0.0049 | 0.0104 | 0.0081 | 1.02 | 0.47 | 5.24 | 2.78% |
+| **10** | 5 | 1.0593 | 0.7716 | 0.0043 | 0.0044 | 0.0049 | 0.97 | 0.51 | 5.40 | 4.57% |
+| **10** | 10 | 1.0593 | 0.7716 | 0.0040 | 0.0087 | 0.0064 | 0.97 | 0.51 | 5.45 | 4.57% |
+| **20** | 5 | 1.0590 | 0.7713 | 0.0056 | 0.0075 | 0.0076 | 1.46 | 0.52 | 5.43 | 7.37% |
+| **20** | 10 | 1.0590 | 0.7713 | 0.0050 | 0.0124 | 0.0094 | 1.46 | 0.52 | 5.44 | 7.37% |
+| **50** | 5 | 1.0598 | 0.7719 | 0.0057 | 0.0087 | 0.0085 | 2.01 | 0.51 | 5.35 | 13.88% |
+| **50** | 10 | 1.0598 | 0.7719 | 0.0052 | 0.0153 | 0.0110 | 2.01 | 0.51 | 5.40 | 13.88% |
 
 ### Nhận xét kết quả:
 1. **Độ ổn định:** Sai số RMSE và MAE rất ổn định qua các số lượng components khác nhau, duy trì quanh mức ~1.059 (RMSE) và ~0.771 (MAE).
 2. **Xu hướng cải thiện chất lượng đề xuất:** Recall@10 tăng rõ rệt từ `0.0104` ($k=5$) lên `0.0153` ($k=50$), cho thấy mô hình khi được bổ sung nhiều đặc trưng ẩn đã tìm kiếm và gợi ý trúng đích nhiều sản phẩm ưa thích của người dùng hơn.
-3. **Tính khả thi thực tế:** Tổng thời gian huấn luyện và dự đoán chỉ mất chưa đầy 1.5 giây, đảm bảo khả năng đáp ứng thời gian thực khi tích hợp vào hệ thống e-commerce thực tế.
+3. **Tính khả thi thực tế:** Tổng thời gian huấn luyện và dự đoán chỉ mất khoảng 2 giây (k=20), đảm bảo khả năng đáp ứng thời gian thực khi tích hợp vào hệ thống e-commerce thực tế.
+
+---
+
+## 3.1 So Sánh Với Các Mô Hình Cơ Sở (Baseline Comparison)
+
+Để đảm bảo tính trung thực khoa học, ta so sánh SVD với ba mô hình cơ sở (baseline) tầm thường, đánh giá trên **cùng một tập test** (16,453 bản ghi mà SVD dự đoán được). Phép so sánh này định lượng phần đóng góp thực sự của các nhân tố ẩn (latent factors) so với bước chuẩn hóa Mean-Centering.
+
+| Mô hình | RMSE | MAE |
+| :--- | :--- | :--- |
+| Global Mean (đoán trung bình toàn cục) | 1.1217 | 0.8963 |
+| **User Mean (đoán theo TB của user)** | **1.0610** | **0.7732** |
+| Item Mean (đoán theo TB của sản phẩm) | 1.1202 | 0.8389 |
+| **SVD Matrix Factorization (k=20)** | **1.0590** | **0.7713** |
+
+### Nhận xét quan trọng (cần lưu ý khi phản biện):
+1. **Sai số RMSE/MAE của SVD gần như tương đương baseline "User Mean"** (SVD chỉ cải thiện ~0.19% RMSE so với User Mean). Điều này cho thấy phần lớn độ chính xác dự đoán điểm số đến từ bước **Mean-Centering**, còn các nhân tố ẩn chỉ đóng góp cải thiện rất nhỏ trên bộ dữ liệu cực thưa (sparsity ~99.7%) và lệch mạnh về điểm 5.0 này. Đây là một đặc trưng đã được ghi nhận rộng rãi của SVD truncated với phương pháp điền 0 (zero-imputation).
+2. **Giá trị cốt lõi của SVD không nằm ở RMSE mà ở khả năng XẾP HẠNG (Top-N Ranking):** các baseline trung bình gán cùng một điểm cho mọi sản phẩm của một user (User Mean) hoặc mọi user (Item Mean), nên **không thể tạo ra danh sách gợi ý cá nhân hóa** — điều mà SVD làm được nhờ các latent factors.
+3. **Hàm ý cải tiến:** Khoảng cách nhỏ so với baseline cho thấy dư địa cải thiện lớn. Các hướng nâng cấp (xem Mục 2 - Q14) như Matrix Factorization có regularization + bias (SGD/ALS), hoặc mô hình lai (Hybrid), được kỳ vọng vượt baseline rõ rệt hơn cả về RMSE lẫn ranking.
 
 ---
 
