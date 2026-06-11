@@ -150,8 +150,40 @@ Dưới đây là bảng kết quả thực nghiệm thu được khi chạy gri
 
 ### Nhận xét quan trọng (cần lưu ý khi phản biện):
 1. **Sai số RMSE/MAE của SVD gần như tương đương baseline "User Mean"** (SVD chỉ cải thiện ~0.19% RMSE so với User Mean). Điều này cho thấy phần lớn độ chính xác dự đoán điểm số đến từ bước **Mean-Centering**, còn các nhân tố ẩn chỉ đóng góp cải thiện rất nhỏ trên bộ dữ liệu cực thưa (sparsity ~99.7%) và lệch mạnh về điểm 5.0 này. Đây là một đặc trưng đã được ghi nhận rộng rãi của SVD truncated với phương pháp điền 0 (zero-imputation).
-2. **Giá trị cốt lõi của SVD không nằm ở RMSE mà ở khả năng XẾP HẠNG (Top-N Ranking):** các baseline trung bình gán cùng một điểm cho mọi sản phẩm của một user (User Mean) hoặc mọi user (Item Mean), nên **không thể tạo ra danh sách gợi ý cá nhân hóa** — điều mà SVD làm được nhờ các latent factors.
+2. **Giá trị riêng của SVD nằm ở khả năng XẾP HẠNG (Top-N Ranking):** các baseline trung bình gán cùng một điểm cho mọi sản phẩm của một user (User Mean) hoặc mọi user (Item Mean), nên **không thể tạo ra danh sách gợi ý cá nhân hóa** — điều mà SVD làm được nhờ các latent factors. Tuy nhiên, cần so sánh SVD với các baseline xếp hạng thực thụ (Popularity, Memory-based CF) để đánh giá đúng — xem Mục 3.2.
 3. **Hàm ý cải tiến:** Khoảng cách nhỏ so với baseline cho thấy dư địa cải thiện lớn. Các hướng nâng cấp (xem Mục 2 - Q14) như Matrix Factorization có regularization + bias (SGD/ALS), hoặc mô hình lai (Hybrid), được kỳ vọng vượt baseline rõ rệt hơn cả về RMSE lẫn ranking.
+
+---
+
+## 3.2 So Sánh Baseline Xếp Hạng: Popularity & Memory-based CF
+
+Để đánh giá đúng năng lực **xếp hạng (ranking)** của SVD, ta bổ sung hai baseline phản ánh đúng bản chất bài toán gợi ý (đánh giá trên cùng tập test, Top-10, ngưỡng "thích" ≥ 4.0):
+
+- **Popularity-based:** luôn gợi ý các sản phẩm phổ biến nhất (nhiều lượt đánh giá nhất) user chưa tương tác.
+- **Memory-based CF (item-item):** dự đoán rating dựa trên độ tương đồng cosine giữa các sản phẩm trên ma trận đã chuẩn hóa.
+
+**Bảng so sánh sai số dự đoán điểm số (RMSE/MAE):**
+
+| Mô hình | RMSE | MAE |
+| :--- | :--- | :--- |
+| Global Mean | 1.1217 | 0.8963 |
+| User Mean | 1.0610 | 0.7732 |
+| Item Mean | 1.1202 | 0.8389 |
+| **SVD (k=20)** | **1.0590** | **0.7713** |
+| Memory-based CF (item-item) | 1.1483 | 0.8037 |
+
+**Bảng so sánh chất lượng xếp hạng Top-10:**
+
+| Mô hình | Precision@10 | Recall@10 | NDCG@10 |
+| :--- | :--- | :--- | :--- |
+| **Popularity (phổ biến nhất)** | **0.0065** | **0.0171** | **0.0124** |
+| Memory-based CF (item-item) | 0.0009 | 0.0035 | 0.0021 |
+| SVD Matrix Factorization (k=20) | 0.0050 | 0.0124 | 0.0094 |
+
+### Nhận xét quan trọng (điểm mấu chốt cần chuẩn bị khi phản biện):
+1. **Baseline Popularity VƯỢT SVD trên cả ba chỉ số xếp hạng** (Precision@10: 0.0065 vs 0.0050; NDCG@10: 0.0124 vs 0.0094). Đây là hiện tượng đã được ghi nhận rộng rãi trong nghiên cứu RecSys trên dữ liệu long-tail: vì hơn 50% rating là 5.0 và phần lớn lượt "thích" tập trung vào số ít sản phẩm bán chạy, việc gợi ý sản phẩm phổ biến có xác suất trúng cao hơn mô hình cá nhân hóa thưa thông tin.
+2. **Memory-based CF (item-item) cho kết quả xếp hạng thấp nhất** (NDCG@10 = 0.0021), do độ thưa khiến similarity giữa các sản phẩm ước lượng kém tin cậy — minh chứng cho ưu thế *tương đối* của phương pháp dựa trên mô hình (SVD) so với dựa trên bộ nhớ trên dữ liệu thưa.
+3. **Kết luận trung thực:** SVD nhỉnh hơn Memory-CF nhưng **chưa vượt được baseline Popularity**. Điều này không phủ nhận giá trị học thuật của đề tài (vốn tập trung minh họa kỹ thuật SVD/Matrix Factorization), nhưng là bằng chứng định lượng rõ ràng cho thấy **cần nâng cấp mô hình** (MF có bias + regularization học bằng SGD/ALS, hoặc mô hình lai) thay vì dừng ở SVD truncated + zero-fill, nếu muốn đạt chất lượng gợi ý thực tế.
 
 ---
 
